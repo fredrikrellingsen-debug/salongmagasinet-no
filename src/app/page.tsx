@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import AdBanner from '@/components/AdBanner';
 import BookmarkButton from '@/components/BookmarkButton';
 import { SITE_CONFIG } from '@/config/site';
+import { MagasinBand } from '@/components/MagasinBand';
 import { getDomainCandidates } from '@/lib/domain';
 import { sanitizeImageSrc } from '@/lib/sanitize';
 import {
@@ -604,6 +605,7 @@ export default async function Frontpage({
 
   return (
     <div className="space-y-8 sm:space-y-10">
+      <MagasinBand />
       {/* Aktivt kategori-/søkefilter */}
       {isFiltered && (
         <div
