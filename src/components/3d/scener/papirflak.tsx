@@ -229,6 +229,14 @@ function Band({ aksent }: { aksent: string }) {
   );
 }
 
+/** xorshift-basert støy i [0,1): deterministisk, så støvet står stille mellom renders. */
+function stoy(froe: number): number {
+  let x = (froe * 2654435761) % 4294967296;
+  x ^= x << 13;
+  x ^= x >>> 17;
+  x ^= x << 5;
+  return ((x >>> 0) % 100000) / 100000;
+}
 /** Papirstøv: få, store nok til å ses, langsomme nok til ikke å stjele blikket. */
 function Stov({ antall, aksent }: { antall: number; aksent: string }) {
   const ref = useRef<THREE.Points>(null);
@@ -236,9 +244,11 @@ function Stov({ antall, aksent }: { antall: number; aksent: string }) {
   const geometri = useMemo(() => {
     const posisjoner = new Float32Array(antall * 3);
     for (let i = 0; i < antall; i += 1) {
-      posisjoner[i * 3] = (Math.random() - 0.5) * 4.6;
-      posisjoner[i * 3 + 1] = (Math.random() - 0.5) * 2.8;
-      posisjoner[i * 3 + 2] = (Math.random() - 0.5) * 1.8 + 0.3;
+      // Deterministisk «tilfeldighet»: samme støv hver gang, ellers ville
+      // punktene hoppet når React rendrer på nytt.
+      posisjoner[i * 3] = (stoy(i * 3 + 1) - 0.5) * 4.6;
+      posisjoner[i * 3 + 1] = (stoy(i * 3 + 2) - 0.5) * 2.8;
+      posisjoner[i * 3 + 2] = (stoy(i * 3 + 3) - 0.5) * 1.8 + 0.3;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(posisjoner, 3));
