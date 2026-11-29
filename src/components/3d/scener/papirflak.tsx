@@ -22,6 +22,7 @@ import { antallStov, type SceneNivaa } from '../kapabilitet';
 import { useTekstur } from '../useTekstur';
 import { SceneRamme } from '../SceneRamme';
 import { Gulv } from '../oppsett';
+import { FREMDRIFT } from '../scrollFremdrift';
 
 /** Arket: et plan som bøyes i tre ledd, så det ser ut som papir og ikke papp. */
 function lagArkGeometri(bredde: number, hoyde: number): THREE.BufferGeometry {
@@ -246,7 +247,8 @@ function Stov({ antall, aksent }: { antall: number; aksent: string }) {
 
   useFrame((state, delta) => {
     if (!ref.current) return;
-    ref.current.rotation.y += delta * 0.045;
+    // Scroll gir støvet mer fart: siden «løftes» når leseren beveger seg nedover.
+    ref.current.rotation.y += delta * (0.045 + FREMDRIFT.verdi * 0.16);
     ref.current.position.y = Math.sin(state.clock.elapsedTime * 0.26) * 0.06;
   });
 
@@ -276,17 +278,28 @@ function Svev({ children }: { children: React.ReactNode }) {
   const peker = useThree((s) => s.pointer);
   const maal = useMemo(() => new THREE.Vector3(), []);
 
+  const fremdrift = useRef(0);
+
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
+
+    // Scroll-fremdriften dempes, så bevegelsen fortsetter litt etter at
+    // hjulet stopper — det er forskjellen på «scroll-styrt» og «hakkete».
+    damp(fremdrift, 'current', FREMDRIFT.verdi, 0.12, delta);
+    const p = fremdrift.current;
+
     if (gruppe.current) {
-      gruppe.current.rotation.y = 0.12 + Math.sin(t * 0.22) * 0.09;
-      gruppe.current.position.y = Math.sin(t * 0.42) * 0.055;
+      gruppe.current.rotation.y = 0.12 + Math.sin(t * 0.22) * 0.09 + p * 0.34;
+      gruppe.current.rotation.x = -p * 0.08;
+      gruppe.current.position.y = Math.sin(t * 0.42) * 0.055 - p * 0.16;
     }
-    maal.set(peker.x * 0.18, 0.08 + peker.y * 0.12, 5.45);
+
+    // Kameraet glir opp og inn mot arket mens siden scrolles.
+    maal.set(peker.x * 0.18, 0.08 + peker.y * 0.12 + p * 0.22, 5.45 - p * 0.45);
     damp(kamera.position, 'x', maal.x, 0.2, delta);
     damp(kamera.position, 'y', maal.y, 0.2, delta);
     damp(kamera.position, 'z', maal.z, 0.2, delta);
-    kamera.lookAt(0, 0.02, 0);
+    kamera.lookAt(0, 0.02 + p * 0.12, 0);
   });
 
   return <group ref={gruppe}>{children}</group>;

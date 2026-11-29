@@ -8,7 +8,7 @@
  * og alt faller tilbake til bildet hvis noe går galt. Forskjellen er at dette
  * er en lys side, så bryteren og rammen er lyse.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SITE_CONFIG } from '@/config/site';
 import {
   lesKapabiliteter,
@@ -17,6 +17,7 @@ import {
   type SceneNivaa,
 } from './kapabilitet';
 import { lastScene, type SceneKomponent } from './scenelaster';
+import { useScrollFremdrift } from './scrollFremdrift';
 
 const BRYTER_NOKKEL = 'magasin-3d';
 
@@ -79,6 +80,10 @@ export function SceneStage({ className = '', beskrivelse }: SceneStageProps) {
   const [kan3d, setKan3d] = useState(false);
   const [synlig, setSynlig] = useState(false);
   const [omstart, setOmstart] = useState(0);
+  const boksRef = useRef<HTMLDivElement>(null);
+
+  // Scroll driver scenen: jo lenger bandet er scrollet ut, jo mer dreier arket.
+  useScrollFremdrift(boksRef);
 
   const vedFeil = useCallback(() => {
     setTilstand('av');
@@ -161,6 +166,7 @@ export function SceneStage({ className = '', beskrivelse }: SceneStageProps) {
   return (
     <div
       className={'relative overflow-hidden ' + className}
+      ref={boksRef}
       data-magasin-scene
       data-nivaa={nivaa}
       data-tilstand={tilstand}
