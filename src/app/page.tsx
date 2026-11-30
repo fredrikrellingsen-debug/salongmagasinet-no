@@ -605,7 +605,6 @@ export default async function Frontpage({
 
   return (
     <div className="space-y-8 sm:space-y-10">
-      <MagasinBand />
       {/* Aktivt kategori-/søkefilter */}
       {isFiltered && (
         <div
@@ -971,6 +970,8 @@ export default async function Frontpage({
           className="mt-10"
         />
       )}
+
+      <MagasinBand />
     </div>
   );
 }
