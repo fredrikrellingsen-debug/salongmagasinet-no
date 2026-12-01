@@ -64,7 +64,7 @@ export const SITE_CONFIG: SiteConfig = {
   description: "Salongmagasinet er Norges redaksjonelle magasin for frisør, hudpleie, velvære og moderne salongbehandlinger – med faglige råd, trender og inspirasjon.",
   categories: ["Frisør & Hår", "Hudpleie", "Velvære & Spa", "Behandlinger", "Salongguider"],
   editorialEmail: "redaksjonen@salongmagasinet.no",
-  tipsEmail: "tips@salongmagasinet.no",
+  tipsEmail: "redaksjonen@salongmagasinet.no",
   publisherLegalName: "Salongmagasinet Redaksjon",
   heroImage: '/images/hero.webp',
   heroAlt: "Moderne skandinavisk frisør- og hudpleiesalong med lyse eikedetaljer og dagslys",
