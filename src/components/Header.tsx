@@ -2,7 +2,7 @@
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { SITE_CONFIG } from '@/config/site';
 import { getContrastInk, isDarkHex } from '@/lib/articleMeta';
@@ -59,9 +59,11 @@ function DesktopSearchForm({
 
 function MobileAppHeader({
   currentCategory,
+  isSalongRoute,
   accentInk,
 }: {
   currentCategory: string;
+  isSalongRoute: boolean;
   accentInk: string;
 }) {
   const { siteName, shortMark, displayDomain, categories, layoutVariant, theme } = SITE_CONFIG;
@@ -166,20 +168,20 @@ function MobileAppHeader({
         <div className="flex items-center gap-2 px-4 py-1.5 w-max">
           <Link
             href="/"
-            aria-current={!currentCategory ? 'page' : undefined}
+            aria-current={!currentCategory && !isSalongRoute ? 'page' : undefined}
             className="snap-start inline-flex items-center justify-center min-h-[44px] px-4 rounded-full text-xs font-bold whitespace-nowrap border transition-colors"
             style={{
-              backgroundColor: !currentCategory
+              backgroundColor: !currentCategory && !isSalongRoute
                 ? 'var(--accent)'
                 : isDarkMobile
                 ? 'rgba(255,255,255,0.08)'
                 : 'var(--surface)',
-              borderColor: !currentCategory
+              borderColor: !currentCategory && !isSalongRoute
                 ? 'var(--accent)'
                 : isDarkMobile
                 ? 'rgba(255,255,255,0.2)'
                 : 'var(--border)',
-              color: !currentCategory
+              color: !currentCategory && !isSalongRoute
                 ? accentInk
                 : useHeaderPalette
                 ? 'var(--header-ink)'
@@ -187,6 +189,26 @@ function MobileAppHeader({
             }}
           >
             Alle
+          </Link>
+          <Link
+            href="/salong"
+            aria-current={isSalongRoute ? 'page' : undefined}
+            className="snap-start inline-flex items-center justify-center min-h-[44px] px-4 rounded-full text-xs font-bold whitespace-nowrap border transition-colors"
+            style={{
+              backgroundColor: isSalongRoute
+                ? 'var(--accent)'
+                : isDarkMobile
+                ? 'rgba(255,255,255,0.14)'
+                : 'var(--accent-soft)',
+              borderColor: 'var(--accent)',
+              color: isSalongRoute
+                ? accentInk
+                : useHeaderPalette
+                ? 'var(--header-ink)'
+                : 'var(--accent)',
+            }}
+          >
+            Nettside for salonger
           </Link>
           {categories.map((category) => {
             const isActive = currentCategory.toLowerCase() === category.toLowerCase();
@@ -227,10 +249,12 @@ function MobileAppHeader({
 function DesktopHeader({
   currentCategory,
   currentSearch,
+  isSalongRoute,
   accentInk,
 }: {
   currentCategory: string;
   currentSearch: string;
+  isSalongRoute: boolean;
   accentInk: string;
 }) {
   const today = new Date().toLocaleDateString('nb-NO', {
@@ -461,12 +485,12 @@ function DesktopHeader({
           >
             <Link
               href="/"
-              aria-current={!currentCategory ? 'page' : undefined}
+              aria-current={!currentCategory && !isSalongRoute ? 'page' : undefined}
               className="min-h-[44px] px-3.5 flex items-center text-xs font-bold uppercase tracking-wider whitespace-nowrap border-b-[3px] transition-opacity"
               style={{
-                borderColor: !currentCategory ? 'var(--accent)' : 'transparent',
+                borderColor: !currentCategory && !isSalongRoute ? 'var(--accent)' : 'transparent',
                 color: 'var(--header-ink)',
-                opacity: !currentCategory ? 1 : 0.85,
+                opacity: !currentCategory && !isSalongRoute ? 1 : 0.85,
               }}
             >
               Forside
@@ -489,6 +513,17 @@ function DesktopHeader({
                 </Link>
               );
             })}
+            <Link
+              href="/salong"
+              aria-current={isSalongRoute ? 'page' : undefined}
+              className="ml-auto my-1 min-h-[36px] px-3.5 flex items-center text-xs font-bold uppercase tracking-wider whitespace-nowrap rounded-sm transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: accentInk,
+              }}
+            >
+              Nettside for salonger
+            </Link>
           </nav>
         </div>
       </header>
@@ -594,17 +629,24 @@ function DesktopHeader({
 }
 
 function HeaderInner({ activeCategory }: HeaderProps) {
+  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const isSalongRoute = pathname?.startsWith('/salong') ?? false;
   const currentCategory = activeCategory ?? searchParams?.get('kategori') ?? '';
   const currentSearch = searchParams?.get('sok') ?? '';
   const accentInk = getContrastInk(SITE_CONFIG.theme.accent);
 
   return (
     <>
-      <MobileAppHeader currentCategory={currentCategory} accentInk={accentInk} />
+      <MobileAppHeader
+        currentCategory={currentCategory}
+        isSalongRoute={isSalongRoute}
+        accentInk={accentInk}
+      />
       <DesktopHeader
         currentCategory={currentCategory}
         currentSearch={currentSearch}
+        isSalongRoute={isSalongRoute}
         accentInk={accentInk}
       />
     </>
@@ -616,10 +658,15 @@ function HeaderFallback({ activeCategory }: HeaderProps) {
   const currentCategory = activeCategory ?? '';
   return (
     <>
-      <MobileAppHeader currentCategory={currentCategory} accentInk={accentInk} />
+      <MobileAppHeader
+        currentCategory={currentCategory}
+        isSalongRoute={false}
+        accentInk={accentInk}
+      />
       <DesktopHeader
         currentCategory={currentCategory}
         currentSearch=""
+        isSalongRoute={false}
         accentInk={accentInk}
       />
     </>

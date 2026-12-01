@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 import { SITE_CONFIG } from '@/config/site';
 import { getDomainCandidates } from '@/lib/domain';
+import { SALONG_TEMPLATES } from '@/data/salongMaler';
 
 /**
  * Sitemap-en genereres ved forespørsel, ikke ved bygg.
@@ -28,6 +29,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'daily',
       priority: 1,
     },
+    {
+      url: `${baseUrl}/salong`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    ...SALONG_TEMPLATES.map((tpl) => ({
+      url: `${baseUrl}/salong/demo/${tpl.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
     {
       url: `${baseUrl}/personvern`,
       lastModified: new Date(),

@@ -6,6 +6,7 @@ import { Playfair_Display, DM_Sans } from 'next/font/google';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import MobileAppShell from '@/components/MobileAppShell';
+import SiteChrome from '@/components/SiteChrome';
 import { SITE_CONFIG } from '@/config/site';
 import { getContrastInk } from '@/lib/articleMeta';
 
@@ -98,7 +99,7 @@ export default function RootLayout({
   return (
     <html lang="nb" className={`${headingFont.variable} ${bodyFont.variable}`} style={themeVars}>
       <body
-        className="min-h-screen flex flex-col antialiased pb-24 lg:pb-0"
+        className="min-h-screen flex flex-col antialiased"
         style={{
           backgroundColor: 'var(--bg)',
           color: 'var(--ink)',
@@ -113,27 +114,24 @@ export default function RootLayout({
           Hopp til hovedinnhold
         </a>
 
-        <Header />
-
-        <main
-          id="hovedinnhold"
-          className="flex-1 max-w-7xl 2xl:max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10"
+        <SiteChrome
+          header={<Header />}
+          footer={<Footer />}
+          mobileShell={
+            <Suspense fallback={null}>
+              <MobileAppShell
+                siteName={SITE_CONFIG.siteName}
+                shortMark={SITE_CONFIG.shortMark}
+                displayDomain={SITE_CONFIG.displayDomain}
+                categories={SITE_CONFIG.categories}
+                tipsEmail={SITE_CONFIG.tipsEmail}
+                accentInk={accentInk}
+              />
+            </Suspense>
+          }
         >
           {children}
-        </main>
-
-        <Footer />
-
-        <Suspense fallback={null}>
-          <MobileAppShell
-            siteName={SITE_CONFIG.siteName}
-            shortMark={SITE_CONFIG.shortMark}
-            displayDomain={SITE_CONFIG.displayDomain}
-            categories={SITE_CONFIG.categories}
-            tipsEmail={SITE_CONFIG.tipsEmail}
-            accentInk={accentInk}
-          />
-        </Suspense>
+        </SiteChrome>
 
         {ga4Id ? (
           <>

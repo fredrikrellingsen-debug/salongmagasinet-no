@@ -98,6 +98,15 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/salong"
+                  className="inline-flex items-center min-h-[44px] hover:underline font-bold"
+                  style={{ color: primaryText }}
+                >
+                  Nettside for salonger
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -174,6 +183,13 @@ export default function Footer() {
             </a>
           </p>
           <div className="flex items-center gap-6">
+            <Link
+              href="/salong"
+              className="hover:underline min-h-[44px] inline-flex items-center font-semibold"
+              style={{ color: primaryText }}
+            >
+              Nettside for salonger
+            </Link>
             <Link
               href="/annonsering"
               className="hover:underline min-h-[44px] inline-flex items-center"
