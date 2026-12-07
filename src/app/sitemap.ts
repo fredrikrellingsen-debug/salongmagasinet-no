@@ -47,6 +47,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'monthly',
       priority: 0.3,
     },
+    {
+      // /annonsering er en ekte, indekserbar salgsside med selv-canonical,
+      // lenket fra footer, AeoFaq og MagasinBand og oppført i llms.txt — men
+      // den sto ikke i sitemap-en. Målt 07.12.2026: alle tretten magasinene
+      // svarte 200 på siden, og ingen av sitemapene nevnte den. Samme
+      // rettelse som på norgesmagasinet (fc06347).
+      url: `${baseUrl}/annonsering`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.5,
+    },
   ];
 
   const articles = await prisma.article
