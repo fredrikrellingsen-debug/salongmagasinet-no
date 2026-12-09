@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from '@/config/site';
+import { mediaSrcSet } from '@/lib/articleMeta';
 
 const DANGEROUS_BLOCK_TAGS =
   /<(script|iframe|object|embed|style|noscript|form|svg)\b[^>]*>[\s\S]*?<\/\1>/gi;
@@ -9,6 +10,12 @@ const DANGEROUS_PROTOCOLS =
   /(href|src|action|formaction|poster)\s*=\s*(?:"\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^"]*"|'\s*(?:javascript|vbscript|data\s*:\s*text\/html)[^']*'|(?:javascript|vbscript):[^\s>]+)/gi;
 const EXTERNAL_STOCK_IMAGES =
   /https?:\/\/(?:images\.)?(?:unsplash|pexels)\.com\/[^\s"'<>)]+/gi;
+
+/**
+ * Innholdsbildene i artikkelteksten tegnes i magazine-prose med max-w-[68ch],
+ * altså ca. 620 px på desktop og calc(100vw - 48px) på mobil.
+ */
+const CONTENT_IMAGE_SIZES = '(min-width: 768px) 620px, calc(100vw - 48px)';
 
 /**
  * Renser artikkel-HTML før dangerouslySetInnerHTML for å hindre XSS og ekstern hotlinking.
@@ -39,6 +46,21 @@ export function sanitizeHtml(html: string): string {
     }
     if (!/\bdecoding\s*=/i.test(updated)) {
       updated += ' decoding="async"';
+    }
+    // Artikkelbildene er 1200x675 i huben, men tegnes i ca. 620 px her. Huben
+    // lager en variant per bredde på `/images/media/<id>?w=<bredde>` og cacher
+    // den, så srcset koster ingen ekstra lagring. Kort- og hero-bildene fikk
+    // srcset i 99b8d2a; innholdsbildene finnes bare i HTML-en og må derfor få
+    // det her. Lokale filer uten varianter faller tilbake til originalen.
+    if (!/\bsrcset\s*=/i.test(updated)) {
+      const srcMatch = updated.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const srcSet = mediaSrcSet(srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3]) : '');
+      if (srcSet) {
+        updated += ` srcset="${srcSet}"`;
+        if (!/\bsizes\s*=/i.test(updated)) {
+          updated += ` sizes="${CONTENT_IMAGE_SIZES}"`;
+        }
+      }
     }
     return `<img${updated}>`;
   });
