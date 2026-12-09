@@ -18,6 +18,8 @@ import {
   extractFirstImage,
   formatNorwegianDate,
   getContrastInk,
+  mediaSrcSet,
+  RELATED_IMAGE_SIZES,
 } from '@/lib/articleMeta';
 import {
   ArrowLeft,
@@ -571,6 +573,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               {relatedArticles.map((rel) => {
                 const relCategory = extractCategory(rel, SITE_CONFIG.categories);
                 const relImage = sanitizeImageSrc(extractFirstImage(rel.content));
+                // Samme kortmal som forsiden: 1200x675 ned til ca. 368 px bredde.
+                const relSrcSet = mediaSrcSet(relImage);
                 const relMinutes = estimateReadMinutes(rel.content);
 
                 return (
@@ -592,6 +596,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                             height={450}
                             loading="lazy"
                             decoding="async"
+                            srcSet={relSrcSet}
+                            sizes={relSrcSet ? RELATED_IMAGE_SIZES : undefined}
                             className="w-full aspect-[16/9] object-cover group-hover:scale-[1.03] transition-transform duration-300"
                           />
                         </Link>

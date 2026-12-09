@@ -194,3 +194,37 @@ export function getContrastInk(hex: string): '#ffffff' | '#111111' {
   const contrastDark = (lum + 0.05) / (0.0056 + 0.05);
   return contrastWhite >= contrastDark ? '#ffffff' : '#111111';
 }
+
+/**
+ * Mediebildene i huben er 1200x675, men forsidens kort tegner dem i 284–475 px
+ * (to spalter i hovedspalten) og «Redaksjonens utvalgte» i 596–676 px. Uten
+ * srcset henter nettleseren originalen uansett hvor stort kortet er.
+ *
+ * Huben lager en variant per bredde på `/images/media/<id>?w=<bredde>` og
+ * cacher den, så srcset koster ingen ekstra lagring. Breddene er hubens lukkede
+ * liste (400/600/800/1200). Lokale filer som `/images/hero.webp` og
+ * `/images/art-*.webp` har ingen varianter og får derfor ingen srcset.
+ */
+const MEDIA_SRCSET_WIDTHS = [400, 600, 800, 1200] as const;
+
+export function mediaSrcSet(src: string | null | undefined): string | undefined {
+  if (!src || !src.startsWith('/images/media/')) return undefined;
+  const separator = src.includes('?') ? '&' : '?';
+  return MEDIA_SRCSET_WIDTHS.map((width) => `${src}${separator}w=${width} ${width}w`).join(', ');
+}
+
+/** Kortene i hovedspalten: 8/12-spalte i 1216 px container gir ca. 388 px. */
+export const CARD_IMAGE_SIZES =
+  '(min-width: 1536px) 442px, (min-width: 1024px) 390px, (min-width: 640px) 46vw, 92vw';
+
+/** «Redaksjonens utvalgte»: to kort over hele containeren, ca. 596 px. */
+export const FEATURED_IMAGE_SIZES =
+  '(min-width: 1536px) 676px, (min-width: 1024px) 600px, (min-width: 768px) 46vw, 92vw';
+
+/** Hero: hele containeren, 1216 px (1376 px på 2xl). */
+export const HERO_IMAGE_SIZES =
+  '(min-width: 1536px) 1376px, (min-width: 1024px) 1216px, calc(100vw - 48px)';
+
+/** «Les også» på artikkelsiden: tre kort i max-w-6xl, ca. 368 px. */
+export const RELATED_IMAGE_SIZES =
+  '(min-width: 1024px) 370px, (min-width: 640px) 46vw, 92vw';

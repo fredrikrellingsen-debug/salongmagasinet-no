@@ -8,13 +8,17 @@ import { MagasinBand } from '@/components/MagasinBand';
 import { getDomainCandidates } from '@/lib/domain';
 import { sanitizeImageSrc } from '@/lib/sanitize';
 import {
+  CARD_IMAGE_SIZES,
   estimateReadMinutes,
   extractCategory,
   extractExcerpt,
   extractFirstImage,
+  FEATURED_IMAGE_SIZES,
   formatNorwegianDate,
   getContrastInk,
+  HERO_IMAGE_SIZES,
   isDarkHex,
+  mediaSrcSet,
 } from '@/lib/articleMeta';
 import {
   BookOpen,
@@ -165,6 +169,10 @@ export default async function Frontpage({
       category: hero.category,
       image: hero.image,
     };
+    // Heroen er 1200x675, men tegnes i alt fra 342 px (mobil) til 1376 px
+    // (2xl-containeren). srcset lar nettleseren hente 400/600/800-varianten der
+    // den holder, i stedet for originalen på 300+ kB.
+    const heroSrcSet = mediaSrcSet(hero.image);
 
     if (variant === 'editorial-grid') {
       return (
@@ -186,6 +194,8 @@ export default async function Frontpage({
                   height={675}
                   fetchPriority="high"
                   loading="eager"
+                  srcSet={heroSrcSet}
+                  sizes={heroSrcSet ? HERO_IMAGE_SIZES : undefined}
                   className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
                 />
               </div>
@@ -270,6 +280,8 @@ export default async function Frontpage({
                 height={675}
                 fetchPriority="high"
                 loading="eager"
+                srcSet={heroSrcSet}
+                sizes={heroSrcSet ? HERO_IMAGE_SIZES : undefined}
                 className="w-full h-full aspect-[16/9] lg:aspect-auto lg:min-h-[400px] object-cover group-hover:scale-[1.02] transition-transform duration-500"
               />
             </Link>
@@ -353,6 +365,8 @@ export default async function Frontpage({
                   height={675}
                   fetchPriority="high"
                   loading="eager"
+                  srcSet={heroSrcSet}
+                  sizes={heroSrcSet ? HERO_IMAGE_SIZES : undefined}
                   className="w-full h-full aspect-[16/9] lg:aspect-auto lg:min-h-[410px] object-cover group-hover:scale-[1.02] transition-transform duration-500"
                 />
               </Link>
@@ -437,6 +451,8 @@ export default async function Frontpage({
                 height={675}
                 fetchPriority="high"
                 loading="eager"
+                srcSet={heroSrcSet}
+                sizes={heroSrcSet ? HERO_IMAGE_SIZES : undefined}
                 className="w-full h-full aspect-[16/9] lg:aspect-auto lg:min-h-[410px] object-cover group-hover:scale-[1.02] transition-transform duration-500"
               />
             </Link>
@@ -509,6 +525,11 @@ export default async function Frontpage({
       category: article.category,
       image: article.image,
     };
+    // Kortet tegner bildet i 284–475 px bredde, mens mediebildet er 1200x675.
+    // Uten srcset henter nettleseren originalen for å tegne 400 px. Med srcset
+    // velger den 400/600-varianten, og 800/1200 bare når skjermen trenger den.
+    const cardSrcSet = mediaSrcSet(article.image);
+    const cardSizes = featured ? FEATURED_IMAGE_SIZES : CARD_IMAGE_SIZES;
 
     return (
       <article
@@ -528,6 +549,8 @@ export default async function Frontpage({
                 height={450}
                 loading="lazy"
                 decoding="async"
+                srcSet={cardSrcSet}
+                sizes={cardSrcSet ? cardSizes : undefined}
                 className={`w-full aspect-[16/9] object-cover group-hover:scale-[1.03] transition-transform duration-300 ${
                   featured ? 'sm:max-h-[270px]' : ''
                 }`}
