@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 import { SITE_CONFIG } from '@/config/site';
 import { getDomainCandidates } from '@/lib/domain';
+import { artikkelSti } from '@/lib/slug';
 import { SALONG_TEMPLATES } from '@/data/salongMaler';
 
 /**
@@ -68,6 +69,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       },
       select: {
         id: true,
+        slug: true,
+        title: true,
         publishedAt: true,
       },
       orderBy: { publishedAt: 'desc' },
@@ -81,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
   const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${baseUrl}/artikkel/${article.id}`,
+    url: `${baseUrl}${artikkelSti(article)}`,
     lastModified: article.publishedAt || new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.8,

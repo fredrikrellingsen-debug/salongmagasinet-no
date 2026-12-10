@@ -38,6 +38,10 @@ model Customer {
 
 model Article {
   id          String    @id @default(cuid())
+  // Lesbar URL-del, f.eks. «slik-velger-du-elbil». Lagt til 10.12.2026 for
+  // Fredriks bestilling om søkeordvennlige URL-er. Null betyr «ikke
+  // tilbakefylt ennå» — da regner appen slug fra tittelen, se src/lib/slug.ts.
+  slug        String?
   title       String
   content     String    @db.Text
   status      String    @default("pending")

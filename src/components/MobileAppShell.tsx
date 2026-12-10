@@ -455,7 +455,7 @@ export default function MobileAppShell({
                   }}
                 >
                   <Link
-                    href={`/artikkel/${item.id}`}
+                    href={item.sti || `/artikkel/${item.id}`}
                     onClick={() => setPanel('none')}
                     className="flex items-center gap-3 flex-1 min-w-0"
                   >

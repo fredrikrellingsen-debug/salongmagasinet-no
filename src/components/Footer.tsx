@@ -4,6 +4,7 @@ import { Newspaper } from 'lucide-react';
 import { SITE_CONFIG } from '@/config/site';
 import { getContrastInk, isDarkHex } from '@/lib/articleMeta';
 import ReaderStrip from '@/components/ReaderStrip';
+import SamtykkeLenke from '@/components/SamtykkeLenke';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -208,6 +209,7 @@ export default function Footer() {
             >
               Personvern
             </Link>
+            <SamtykkeLenke />
             <Link
               href="/sitemap.xml"
               className="hover:underline min-h-[44px] inline-flex items-center"

@@ -1,6 +1,7 @@
 import { SITE_CONFIG } from '@/config/site';
 import { prisma } from '@/lib/prisma';
 import { getDomainCandidates } from '@/lib/domain';
+import { artikkelSti } from '@/lib/slug';
 
 /**
  * /llms.txt — magasinet fortalt til en AI-motor, i ren tekst.
@@ -22,7 +23,7 @@ export async function GET() {
   const saker = await prisma.article
     .findMany({
       where: { status: 'published', publisher: { domain: { in: domener } } },
-      select: { id: true, title: true, publishedAt: true },
+      select: { id: true, slug: true, title: true, publishedAt: true },
       orderBy: { publishedAt: 'desc' },
       take: 50,
     })
@@ -55,7 +56,7 @@ export async function GET() {
   } else {
     for (const sak of saker) {
       const dato = sak.publishedAt ? ` (${sak.publishedAt.toISOString().slice(0, 10)})` : '';
-      linjer.push(`- [${sak.title}](${base}/artikkel/${sak.id})${dato}`);
+      linjer.push(`- [${sak.title}](${base}${artikkelSti(sak)})${dato}`);
     }
   }
 

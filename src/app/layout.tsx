@@ -1,4 +1,3 @@
-import Script from 'next/script';
 import './globals.css';
 import React, { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
@@ -9,6 +8,7 @@ import MobileAppShell from '@/components/MobileAppShell';
 import SiteChrome from '@/components/SiteChrome';
 import { SITE_CONFIG } from '@/config/site';
 import { getContrastInk } from '@/lib/articleMeta';
+import Samtykke, { SAMTYKKE_STANDARD_SKJEMA } from '@/components/Samtykke';
 
 const headingFont = Playfair_Display({
   subsets: ['latin'],
@@ -114,6 +114,17 @@ export default function RootLayout({
           Hopp til hovedinnhold
         </a>
 
+        {/*
+          Samtykke-standarden for Google Consent Mode v2, satt før noe annet.
+          Skriptet er bevisst en rå inline-blokk og ikke next/script: det skal
+          kjøre i det HTML-parseren når det, altså før gtag.js kan lastes.
+          Analysen er avslått til leseren selv sier ja — se Samtykke.tsx.
+        */}
+        <script
+          id="samtykke-standard"
+          dangerouslySetInnerHTML={{ __html: SAMTYKKE_STANDARD_SKJEMA }}
+        />
+
         <SiteChrome
           header={<Header />}
           footer={<Footer />}
@@ -133,21 +144,7 @@ export default function RootLayout({
           {children}
         </SiteChrome>
 
-        {ga4Id ? (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`}
-              strategy="afterInteractive"
-            />
-            <Script
-              id="ga4-init"
-              strategy="afterInteractive"
-              dangerouslySetInnerHTML={{
-                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(ga4Id)});`,
-              }}
-            />
-          </>
-        ) : null}
+        {ga4Id ? <Samtykke gaId={ga4Id} /> : null}
         {/*
           Strukturdata: hvem som står bak magasinet, og at domenet er et nettsted.
           Samme opplysning som footeren. WebSite-noden er ikke pynt: uten en

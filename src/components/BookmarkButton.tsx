@@ -7,6 +7,8 @@ export const BOOKMARKS_EVENT = 'mag-bookmarks-changed';
 
 export interface SavedArticleItem {
   id: string;
+  /** Slug-stien når den er kjent; eldre lagrede saker har bare id. */
+  sti?: string;
   title: string;
   category: string;
   image: string;
@@ -57,6 +59,7 @@ interface BookmarkButtonProps {
   domain: string;
   article: {
     id: string;
+    sti?: string;
     title: string;
     category: string;
     image: string;
@@ -110,6 +113,7 @@ export default function BookmarkButton({
     } else {
       const nextItem: SavedArticleItem = {
         id: article.id,
+        sti: article.sti,
         title: article.title,
         category: article.category,
         image: article.image,

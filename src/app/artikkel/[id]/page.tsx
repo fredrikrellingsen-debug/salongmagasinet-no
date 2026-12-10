@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import AdBanner from '@/components/AdBanner';
@@ -10,6 +10,9 @@ import BookmarkButton from '@/components/BookmarkButton';
 import ShareButton from '@/components/ShareButton';
 import { SITE_CONFIG } from '@/config/site';
 import { getDomainCandidates } from '@/lib/domain';
+import { hentArtikkel, type ResolvedArticle } from '@/lib/artikkel';
+import { artikkelSti } from '@/lib/slug';
+import { settInnLesOgsa } from '@/lib/lesOgsa';
 import { filterPublicTags, sanitizeHtml, sanitizeImageSrc } from '@/lib/sanitize';
 import {
   estimateReadMinutes,
@@ -35,7 +38,6 @@ import {
 export const revalidate = 60;
 
 interface ArticlePageProps {
-  // Next 15/16: params er en Promise og må awaites.
   params: Promise<{ id: string }>;
 }
 
@@ -106,27 +108,48 @@ function getSafeWebsiteUrl(raw?: string | null): string | null {
   }
 }
 
+/**
+ * Google viser omtrent 60 tegn av tittelen. Titler under det får merkevaren
+ * på kjøpet gjennom malen i layout. Er tittelen lengre, dropper vi merkevaren
+ * i stedet for å kutte saken — det er saken som skal selge klikket, ikke
+ * magasinnavnet som leseren uansett står på.
+ */
+function tittelForMetadata(tittel: string): Metadata['title'] {
+  const ren = (tittel || '').trim().replace(/\s+/g, ' ');
+  if (!ren) return SITE_CONFIG.siteName;
+  return ren.length <= 55 ? ren : { absolute: ren };
+}
+
+/**
+ * Metabeskrivelsen skal leses som en hel setning. Vi kutter ved siste hele
+ * setningsslutt når den ligger langt nok ut i teksten, og avslutter ellers
+ * utdraget pent i stedet for å la det henge med en halv setning.
+ */
+function lagMetaBeskrivelse(article: { content: string }): string {
+  const utdrag = extractExcerpt(article.content, 165).replace(/\s*…\s*$/, '').trim();
+  if (!utdrag) return SITE_CONFIG.description;
+
+  const sisteSetningsslutt = Math.max(
+    utdrag.lastIndexOf('. '),
+    utdrag.lastIndexOf('! '),
+    utdrag.lastIndexOf('? ')
+  );
+  if (sisteSetningsslutt > 100) {
+    return utdrag.slice(0, sisteSetningsslutt + 1).trim();
+  }
+  return /[.!?]$/.test(utdrag) ? utdrag : `${utdrag}.`;
+}
+
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { id } = await params;
-  const domainCandidates = getDomainCandidates(SITE_CONFIG.domain);
+  if (!id) {
+    return {
+      title: 'Artikkel ikke funnet',
+      description: 'Artikkelen du leter etter finnes ikke.',
+    };
+  }
 
-  const article = await prisma.article
-    .findFirst({
-      where: {
-        id,
-        status: 'published',
-        publisher: { domain: { in: domainCandidates } },
-      },
-      include: {
-        customer: {
-          select: { companyName: true, tags: true },
-        },
-        publisher: {
-          select: { name: true },
-        },
-      },
-    })
-    .catch(() => null);
+  const article = await hentArtikkel(id);
 
   if (!article) {
     return {
@@ -136,13 +159,13 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   }
 
   const siteName = SITE_CONFIG.siteName;
-  const description = extractExcerpt(article.content, 158);
-  const articleUrl = `https://${SITE_CONFIG.displayDomain}/artikkel/${article.id}`;
+  const description = lagMetaBeskrivelse(article);
+  const articleUrl = `https://${SITE_CONFIG.displayDomain}${artikkelSti(article)}`;
   const ogImage = sanitizeImageSrc(extractFirstImage(article.content));
   const category = extractCategory(article, SITE_CONFIG.categories);
 
   return {
-    title: article.title,
+    title: tittelForMetadata(article.title),
     description,
     alternates: {
       canonical: articleUrl,
@@ -175,43 +198,33 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { id } = await params;
+  if (!id) {
+    notFound();
+  }
+
   const domainCandidates = getDomainCandidates(SITE_CONFIG.domain);
 
-  const article = await prisma.article
-    .findFirst({
-      where: {
-        id,
-        status: 'published',
-        publisher: { domain: { in: domainCandidates } },
-      },
-      include: {
-        customer: {
-          select: {
-            id: true,
-            email: true,
-            companyName: true,
-            tags: true,
-            websiteUrl: true,
-          },
-        },
-        publisher: {
-          select: {
-            adsEnabled: true,
-            leadsEnabled: true,
-          },
-        },
-      },
-    })
-    .catch(() => null);
+  // `id` er nå «id eller slug»: gamle CUID-adresser og nye slug-adresser
+  // havner i samme oppslag, se src/lib/artikkel.ts.
+  const article = await hentArtikkel(id);
 
   if (!article) {
     notFound();
   }
 
+  // En gammel CUID-adresse skal svare med en permanent viderekobling, ikke
+  // bare rendre innholdet under feil URL. Da flytter indekseringen seg til
+  // slug-adressen, og eksisterende delte lenker fortsetter å virke.
+  const sti = artikkelSti(article);
+  const slug = sti.replace('/artikkel/', '');
+  if (id !== slug) {
+    permanentRedirect(sti);
+  }
+
   const adsEnabled = article.publisher?.adsEnabled ?? false;
   const leadsEnabled = article.publisher?.leadsEnabled ?? false;
 
-  const [ads, relatedArticles] = await Promise.all([
+  const [ads, kandidater] = await Promise.all([
     adsEnabled
       ? prisma.adCampaign
           .findMany({
@@ -219,6 +232,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           })
           .catch(() => [])
       : Promise.resolve([]),
+    // Kandidatene til «Les også». Vi henter flere enn de tre vi viser, slik at
+    // utvalget kan prioriteres etter kategori — en sak om lading er mer
+    // relevant for en leser av en ladesak enn den nyeste saken om dekk.
     prisma.article
       .findMany({
         where: {
@@ -227,7 +243,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           publisher: { domain: { in: domainCandidates } },
         },
         orderBy: { publishedAt: 'desc' },
-        take: 3,
+        take: 40,
         include: {
           customer: {
             select: {
@@ -240,12 +256,35 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       .catch(() => []),
   ]);
 
-  const articleUrl = `https://${SITE_CONFIG.displayDomain}/artikkel/${article.id}`;
+  const articleCategory = extractCategory(article, SITE_CONFIG.categories);
+
+  const relatedArticles = kandidater
+    .map((kandidat) => ({
+      ...kandidat,
+      kategori: extractCategory(kandidat, SITE_CONFIG.categories),
+    }))
+    .sort((a, b) => {
+      const sammeKategoriA = a.kategori === articleCategory ? 1 : 0;
+      const sammeKategoriB = b.kategori === articleCategory ? 1 : 0;
+      if (sammeKategoriA !== sammeKategoriB) return sammeKategoriB - sammeKategoriA;
+      return (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
+    })
+    .slice(0, 3);
+
+  const articleUrl = `https://${SITE_CONFIG.displayDomain}${sti}`;
   const isEditorial = isEditorialCustomer(article.customer, domainCandidates);
-  const cleanHtml = sanitizeHtml(article.content, { sponsoredLinks: !isEditorial }).replace(STRIP_DATA_CATEGORY_DIV, '');
+  const rensetHtml = sanitizeHtml(article.content, { sponsoredLinks: !isEditorial }).replace(
+    STRIP_DATA_CATEGORY_DIV,
+    ''
+  );
+  // «Les også» inne i teksten: to andre saker, satt inn etter andre avsnitt.
+  const cleanHtml = settInnLesOgsa(
+    rensetHtml,
+    relatedArticles.map((rel) => ({ sti: artikkelSti(rel), tittel: rel.title }))
+  );
   const publicTags = filterPublicTags(article.customer?.tags);
   const safeWebsiteUrl = isEditorial ? null : getSafeWebsiteUrl(article.customer?.websiteUrl);
-  const category = extractCategory(article, SITE_CONFIG.categories);
+  const category = articleCategory;
   const readMinutes = estimateReadMinutes(article.content);
   const heroOrArticleImg = sanitizeImageSrc(extractFirstImage(article.content));
   const absoluteImageUrl = heroOrArticleImg.startsWith('http')
@@ -411,6 +450,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                   domain={SITE_CONFIG.displayDomain}
                   article={{
                     id: article.id,
+                    sti,
                     title: article.title,
                     category,
                     image: heroOrArticleImg,
@@ -588,7 +628,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                   >
                     <div>
                       <div className="relative overflow-hidden" style={{ backgroundColor: 'var(--bg)' }}>
-                        <Link href={`/artikkel/${rel.id}`} className="block">
+                        <Link href={artikkelSti(rel)} className="block">
                           <img
                             src={relImage}
                             alt={rel.title}
@@ -618,7 +658,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                           <span aria-hidden="true">•</span>
                           <span>{relMinutes} min lesing</span>
                         </div>
-                        <Link href={`/artikkel/${rel.id}`} className="block">
+                        <Link href={artikkelSti(rel)} className="block">
                           <h3
                             className="text-base sm:text-lg font-bold leading-snug group-hover:opacity-80 transition-opacity line-clamp-3"
                             style={{ fontFamily: 'var(--font-heading)', color: 'var(--ink)' }}
@@ -634,7 +674,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                       style={{ borderColor: 'var(--border)' }}
                     >
                       <Link
-                        href={`/artikkel/${rel.id}`}
+                        href={artikkelSti(rel)}
                         className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider min-h-[44px] hover:underline"
                         style={{ color: 'var(--accent)' }}
                       >
@@ -645,6 +685,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                         domain={SITE_CONFIG.displayDomain}
                         article={{
                           id: rel.id,
+                          sti: artikkelSti(rel),
                           title: rel.title,
                           category: relCategory,
                           image: relImage,
