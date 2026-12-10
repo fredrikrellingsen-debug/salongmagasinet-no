@@ -241,8 +241,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   ]);
 
   const articleUrl = `https://${SITE_CONFIG.displayDomain}/artikkel/${article.id}`;
-  const cleanHtml = sanitizeHtml(article.content).replace(STRIP_DATA_CATEGORY_DIV, '');
   const isEditorial = isEditorialCustomer(article.customer, domainCandidates);
+  const cleanHtml = sanitizeHtml(article.content, { sponsoredLinks: !isEditorial }).replace(STRIP_DATA_CATEGORY_DIV, '');
   const publicTags = filterPublicTags(article.customer?.tags);
   const safeWebsiteUrl = isEditorial ? null : getSafeWebsiteUrl(article.customer?.websiteUrl);
   const category = extractCategory(article, SITE_CONFIG.categories);
@@ -524,7 +524,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                         <a
                           href={safeWebsiteUrl}
                           target="_blank"
-                          rel="noopener noreferrer"
+                          rel="sponsored nofollow noopener noreferrer"
                           className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-bold transition-opacity hover:opacity-90 ${cardRadius}`}
                           style={{
                             backgroundColor: 'var(--accent)',

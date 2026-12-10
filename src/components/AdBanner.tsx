@@ -62,7 +62,7 @@ export default function AdBanner({ ads, slotId, adsEnabled, className = '' }: Ad
       <a
         href={ad.targetUrl}
         target="_blank"
-        rel="noopener noreferrer sponsored"
+        rel="sponsored nofollow noopener noreferrer"
         className="w-full block hover:opacity-95 transition-opacity"
       >
         <img

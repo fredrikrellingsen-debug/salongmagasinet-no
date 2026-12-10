@@ -179,7 +179,7 @@ export default function Footer() {
             <a
               href="https://vikingnet.no"
               target="_blank"
-              rel="noopener noreferrer"
+              rel="nofollow noopener noreferrer"
               className="underline underline-offset-2 hover:opacity-80 font-semibold"
               style={{ color: primaryText }}
             >

@@ -20,7 +20,10 @@ const CONTENT_IMAGE_SIZES = '(min-width: 768px) 620px, calc(100vw - 48px)';
 /**
  * Renser artikkel-HTML før dangerouslySetInnerHTML for å hindre XSS og ekstern hotlinking.
  */
-export function sanitizeHtml(html: string): string {
+export function sanitizeHtml(
+  html: string,
+  options?: { sponsoredLinks?: boolean }
+): string {
   if (!html) return '';
 
   let clean = html
@@ -29,6 +32,27 @@ export function sanitizeHtml(html: string): string {
     .replace(EVENT_HANDLER_ATTRS, '')
     .replace(DANGEROUS_PROTOCOLS, '$1="#"')
     .replace(EXTERNAL_STOCK_IMAGES, SITE_CONFIG.heroImage);
+
+  // Sikre rel="sponsored nofollow" (og noopener noreferrer ved target="_blank") på eksterne lenker i annonsørinnhold
+  if (options?.sponsoredLinks) {
+    clean = clean.replace(
+      /<a\b([^>]*\bhref\s*=\s*["']https?:\/\/[^"']+["'][^>]*)>/gi,
+      (match, attrs: string) => {
+        const isBlank = /\btarget\s*=\s*["']?_blank["']?/i.test(attrs);
+        const required = isBlank
+          ? ['sponsored', 'nofollow', 'noopener', 'noreferrer']
+          : ['sponsored', 'nofollow'];
+        if (/\brel\s*=/i.test(attrs)) {
+          return match.replace(/\brel\s*=\s*["']([^"']*)["']/i, (_m, relVal: string) => {
+            const existing = relVal.toLowerCase().split(/\s+/).filter(Boolean);
+            const merged = Array.from(new Set([...required, ...existing]));
+            return `rel="${merged.join(' ')}"`;
+          });
+        }
+        return `<a${attrs} rel="${required.join(' ')}">`;
+      }
+    );
+  }
 
   // Sikre rel="noopener noreferrer" på eksterne lenker med target="_blank"
   clean = clean.replace(/<a\b([^>]*target\s*=\s*["']?_blank["']?[^>]*)>/gi, (match, attrs) => {
