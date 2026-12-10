@@ -103,13 +103,7 @@ export default async function Frontpage({
   const articles = allEnriched.filter((article) => {
     let matchesCategory = true;
     if (categoryFilter) {
-      const catLower = article.category.toLowerCase();
-      matchesCategory =
-        catLower === categoryFilter ||
-        catLower.includes(categoryFilter) ||
-        article.tags.some((t) => t.toLowerCase().includes(categoryFilter)) ||
-        article.title.toLowerCase().includes(categoryFilter) ||
-        article.excerpt.toLowerCase().includes(categoryFilter);
+      matchesCategory = article.category.trim().toLowerCase() === categoryFilter;
     }
 
     let matchesSearch = true;

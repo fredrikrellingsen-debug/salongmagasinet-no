@@ -69,14 +69,16 @@ export function extractCategory(
     }
   }
 
-  // 2. Match mot kundetags
+  // 2. Match mot kundetags (kun dersom kundetags peker på én spesifikk kategori,
+  // ikke redaksjonskontoer som har alle magasinets kategorier som tags)
   if (tags.length > 0 && safeCategories.length > 0) {
     const normalizedTags = tags.map((t) => t.toLowerCase().trim());
-    for (const cat of safeCategories) {
+    const matchedCategories = safeCategories.filter((cat) => {
       const catLower = cat.toLowerCase();
-      if (normalizedTags.some((tag) => tag === catLower || tag.includes(catLower))) {
-        return cat;
-      }
+      return normalizedTags.some((tag) => tag === catLower || tag.includes(catLower));
+    });
+    if (matchedCategories.length === 1) {
+      return matchedCategories[0];
     }
   }
 
