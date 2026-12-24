@@ -1,4 +1,5 @@
 import React, { Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { SITE_CONFIG } from '@/config/site';
 import { MagasinBand } from '@/components/MagasinBand';
@@ -15,26 +16,31 @@ import {
   extractFirstImage,
 } from '@/lib/articleMeta';
 
-// Forsiden caches som ISR i 60 s. Den leser ikke searchParams: kategori- og
-// søkefiltrering ligger i FrontpageFilter (klient) bak en Suspense-grense,
-// og standardvisningen tegnes som fallback. Før lå filtreringen her via
-// searchParams, og ruten ble dynamisk — revalidate virket ikke, hver visning
-// rendret mot Postgres (live: private/no-store, cf-cache-status DYNAMIC).
-export const revalidate = 60;
+// Forsiden rendres på forespørsel, ikke under bygget: bygget har ikke
+// databasetilgang (postgres.railway.internal er bare tilgjengelig i
+// kjøretiden), så en forhåndsrendret forside ble liggende tom i opptil 60 s
+// etter hver deploy. Datainnhentingen ligger i unstable_cache med 60 s
+// levetid, så Postgres ikke spørres per visning. Feiler databasen, kaster
+// loaderen (ingenting blir cachet) og siden faller tilbake på tom liste.
+export const dynamic = 'force-dynamic';
 
-export default async function Frontpage() {
-  const domainCandidates = getDomainCandidates(SITE_CONFIG.domain);
+interface ForsideData {
+  articles: FrontpageArticle[];
+  ads: AdItem[];
+  adsEnabled: boolean;
+}
 
-  const publisher = await prisma.publisher
-    .findFirst({
+const hentForsideData = unstable_cache(
+  async (domain: string): Promise<ForsideData> => {
+    const domainCandidates = getDomainCandidates(domain);
+
+    const publisher = await prisma.publisher.findFirst({
       where: { domain: { in: domainCandidates } },
-    })
-    .catch(() => null);
+    });
 
-  const adsEnabled = publisher?.adsEnabled ?? false;
+    const adsEnabled = publisher?.adsEnabled ?? false;
 
-  const rawArticles = await prisma.article
-    .findMany({
+    const rawArticles = await prisma.article.findMany({
       where: {
         publisher: { domain: { in: domainCandidates } },
         status: 'published',
@@ -53,39 +59,56 @@ export default async function Frontpage() {
           },
         },
       },
-    })
-    .catch(() => []);
+    });
 
-  // Mager DTO til klientfilteret: ingen full HTML-brødtekst i payloaden.
-  // `soketekst` er brødteksten renset for HTML-tagger (avkuttet til 6000
-  // tegn), så søket fortsatt treffer i hele artikkelen.
-  const articles: FrontpageArticle[] = rawArticles.map((article) => ({
-    id: article.id,
-    sti: artikkelSti(article),
-    title: article.title,
-    publishedAt: article.publishedAt ? article.publishedAt.toISOString() : null,
-    companyName: article.customer?.companyName ?? null,
-    category: extractCategory(article, SITE_CONFIG.categories),
-    readMinutes: estimateReadMinutes(article.content),
-    image: sanitizeImageSrc(extractFirstImage(article.content)),
-    excerpt: extractExcerpt(article.content, 220),
-    soketekst: extractExcerpt(article.content, 6000),
-  }));
+    // Mager DTO til klientfilteret: ingen full HTML-brødtekst i payloaden.
+    // `soketekst` er brødteksten renset for HTML-tagger (avkuttet til 6000
+    // tegn), så søket fortsatt treffer i hele artikkelen.
+    const articles: FrontpageArticle[] = rawArticles.map((article) => ({
+      id: article.id,
+      sti: artikkelSti(article),
+      title: article.title,
+      publishedAt: article.publishedAt ? article.publishedAt.toISOString() : null,
+      companyName: article.customer?.companyName ?? null,
+      category: extractCategory(article, SITE_CONFIG.categories),
+      readMinutes: estimateReadMinutes(article.content),
+      image: sanitizeImageSrc(extractFirstImage(article.content)),
+      excerpt: extractExcerpt(article.content, 220),
+      soketekst: extractExcerpt(article.content, 6000),
+    }));
 
-  const rawAds = adsEnabled
-    ? await prisma.adCampaign
-        .findMany({
+    const rawAds = adsEnabled
+      ? await prisma.adCampaign.findMany({
           where: { publisher: { domain: { in: domainCandidates } } },
         })
-        .catch(() => [])
-    : [];
+      : [];
 
-  const ads: AdItem[] = rawAds.map((ad) => ({
-    id: ad.id,
-    imageUrl: ad.imageUrl,
-    targetUrl: ad.targetUrl,
-    slotId: ad.slotId,
-  }));
+    const ads: AdItem[] = rawAds.map((ad) => ({
+      id: ad.id,
+      imageUrl: ad.imageUrl,
+      targetUrl: ad.targetUrl,
+      slotId: ad.slotId,
+    }));
+
+    return { articles, ads, adsEnabled };
+  },
+  ['forside-data'],
+  { revalidate: 60 }
+);
+
+export default async function Frontpage() {
+  let data: ForsideData;
+  try {
+    data = await hentForsideData(SITE_CONFIG.domain);
+  } catch (feil) {
+    console.error(
+      'Forsiden: kunne ikke hente data —',
+      String((feil as Error)?.message ?? feil).split('\n')[0].slice(0, 300)
+    );
+    data = { articles: [], ads: [], adsEnabled: false };
+  }
+
+  const { articles, ads, adsEnabled } = data;
 
   return (
     <div className="space-y-8 sm:space-y-10">
