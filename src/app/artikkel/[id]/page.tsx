@@ -350,6 +350,35 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
       <div className="space-y-12">
         <article className="max-w-4xl mx-auto space-y-6 sm:space-y-8">
+          {/* Annonse-merking øverst for betalt innhold (Digital PR, tiltak 1).
+              Betalt = kunden bak artikkelen er ikke redaksjonen selv (isEditorial er false).
+              Merkingen skal stå før tittel og innhold, jf. redaksjonell policy på digitalpr.no:
+              betalt innhold merkes «Annonse» synlig før leseren begynner å lese. */}
+          {!isEditorial && (
+            <div
+              role="note"
+              aria-label="Annonse"
+              className="border px-4 py-3 sm:px-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md"
+              style={{
+                borderColor: 'var(--border)',
+                backgroundColor: 'var(--accent-soft)',
+                color: 'var(--ink)',
+              }}
+            >
+              <span className="text-sm font-black uppercase tracking-widest">Annonse</span>
+              <span className="text-xs sm:text-sm" style={{ color: 'var(--muted)' }}>
+                Betalt innhold
+                {article.customer?.companyName ? (
+                  <>
+                    {' '}
+                    fra{' '}
+                    <strong style={{ color: 'var(--ink)' }}>{article.customer.companyName}</strong>
+                  </>
+                ) : null}
+                . Lenker til kunden er merket som sponsede.
+              </span>
+            </div>
+          )}
           {/* Toppnavigasjon */}
           <div
             className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"
