@@ -88,6 +88,15 @@ export default function Footer() {
                   Forside og siste saker
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/saker"
+                  className="inline-flex items-center min-h-[44px] hover:underline"
+                  style={{ color: primaryText }}
+                >
+                  Alle saker
+                </Link>
+              </li>
               {categories.map((cat) => (
                 <li key={cat}>
                   <Link
