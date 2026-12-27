@@ -163,26 +163,26 @@ export default function Samtykke({ gaId }: { gaId: string }) {
       role="dialog"
       aria-live="polite"
       aria-label="Samtykke til måling"
-      className="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-4"
+      className="fixed inset-x-0 bottom-0 z-[60]"
     >
       <div
-        className="mx-auto max-w-3xl border rounded-lg shadow-lg p-4 sm:p-5 space-y-3"
+        className="w-full border-t shadow-lg px-3 py-2.5 sm:px-5 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
           color: 'var(--ink)',
         }}
       >
-        <p className="text-sm leading-relaxed" style={{ color: 'var(--ink)' }}>
+        <p className="text-xs sm:text-sm leading-snug sm:leading-relaxed flex-1 min-w-0" style={{ color: 'var(--ink)' }}>
           Vi bruker informasjonskapsler for å måle hvilke saker som leses, slik at
           redaksjonen i {SITE_CONFIG.siteName} kan lage bedre innhold. Målingen er
           avslått til du sier ja, og vi måler ingenting hvis du sier nei.
         </p>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={() => velg('granted')}
-            className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg text-sm font-bold"
+            className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-lg text-xs sm:text-sm font-bold"
             style={{ backgroundColor: 'var(--accent)', color: '#ffffff' }}
           >
             Godta måling
@@ -190,7 +190,7 @@ export default function Samtykke({ gaId }: { gaId: string }) {
           <button
             type="button"
             onClick={() => velg('denied')}
-            className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-lg text-sm font-bold border"
+            className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-lg text-xs sm:text-sm font-bold border"
             style={{
               backgroundColor: 'var(--bg)',
               borderColor: 'var(--border)',
@@ -201,7 +201,7 @@ export default function Samtykke({ gaId }: { gaId: string }) {
           </button>
           <Link
             href="/personvern"
-            className="inline-flex items-center justify-center min-h-[44px] px-2 text-sm font-medium underline"
+            className="inline-flex items-center justify-center min-h-[40px] px-1 text-xs sm:text-sm font-medium underline"
             style={{ color: 'var(--muted)' }}
           >
             Les personvernerklæringen
