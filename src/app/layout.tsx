@@ -97,7 +97,7 @@ export default function RootLayout({
   } as React.CSSProperties;
 
   return (
-    <html lang="nb" className={`${headingFont.variable} ${bodyFont.variable}`} style={themeVars}>
+    <html data-scroll-behavior="smooth" lang="nb" className={`${headingFont.variable} ${bodyFont.variable}`} style={themeVars}>
       <body
         className="min-h-screen flex flex-col antialiased"
         style={{
