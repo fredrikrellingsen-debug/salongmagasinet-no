@@ -93,14 +93,23 @@ export default function AdvertisingPage() {
           style={{ borderColor: 'var(--border)' }}
         >
           <a
-            href="https://digitalpr.no/priser"
+            href="https://digitalpr.no/#onboarding"
             target="_blank"
             rel="nofollow sponsored noopener noreferrer"
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-sm text-sm font-bold min-h-[44px] transition-opacity hover:opacity-90"
             style={{ backgroundColor: 'var(--accent)', color: accentInk }}
           >
-            Se pakker og bestill samarbeid
+            Bestill samarbeid nå
             <ArrowUpRight className="w-4 h-4" />
+          </a>
+          <a
+            href="https://digitalpr.no/priser"
+            target="_blank"
+            rel="nofollow sponsored noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-sm text-sm font-semibold min-h-[44px] border transition-opacity hover:opacity-80"
+            style={{ borderColor: 'var(--border)', color: 'var(--ink)' }}
+          >
+            Se pakker og priser
           </a>
           <a
             href={`mailto:${editorialEmail}?subject=${encodeURIComponent(`Kommersielt samarbeid i ${siteName}`)}`}
